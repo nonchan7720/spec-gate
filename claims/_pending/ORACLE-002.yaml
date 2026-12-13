@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-002` を実行する
+id: ORACLE-002
+kind: manual
+title: 'oracle: は kind: example の claim にだけ書ける'
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: 'claim の YAML を入力し、受理か拒否かを返す claim 検証の binding（入力: claim、出力: valid/エラー）があれば example にできる。仕様に入出力の例が無い'

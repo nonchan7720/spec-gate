@@ -1,0 +1,12 @@
+# 証明済みオラクル（docs/spec/oracle.md「Lean のオラクル」）。
+# 既定のビルドで、証明（Impl）・公理と版の検査（Check）・JSON の入出力（roundyen）をすべて作る。
+name = "oracle"
+defaultTargets = ["RoundYen", "roundyen"]
+
+[[lean_lib]]
+name = "RoundYen"
+roots = ["RoundYen.Spec", "RoundYen.Impl", "RoundYen.Check"]
+
+[[lean_exe]]
+name = "roundyen"
+root = "RoundYen.Main"

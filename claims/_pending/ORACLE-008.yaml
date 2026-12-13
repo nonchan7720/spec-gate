@@ -1,0 +1,19 @@
+# confidence: 2/3
+# dry-run: pass
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-008` を実行する
+id: ORACLE-008
+kind: example
+title: fuzz でのオラクルとの出力比較は examples の期待値との比較と同じく、数値の型をそろえて比べる
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+binding: go run ./tools/bind oracle-diff
+examples:
+    - in:
+        actual:
+            - 0
+        expected:
+            - 0
+        inputs:
+            - 0.5
+      out: null

@@ -1,0 +1,39 @@
+# dry-run: pass
+# 証明済みオラクルの PoC（docs/spec/oracle.md）。抽出ではなくエージェントが書いた候補（plans/2026-12-oracle.md の 5）。
+# ROUND-001 と同じ例に、fuzz の入力ごとの Lean オラクル（oracle/）との照合を足す。
+# 承認すると oracle.frozen の内容が固定される: oracle/RoundYen/Spec.lean の主張（マイナスは 0、r ≤ 金額 < r + 1）を読んでから承認する。
+id: ROUND-003
+kind: example
+title: 円未満は切り捨て（証明済みオラクルと fuzz の入力ごとに一致する）
+source:
+    type: markdown
+    ref: docs/spec/rounding.md#端数処理
+binding: npx tsx tools/call.ts src/payroll/round.ts roundYen
+examples:
+    - in: 1234.56
+      out: 1234
+    - in: 1234.99
+      out: 1234
+    - in: 0.01
+      out: 0
+    - in: 100
+      out: 100
+properties:
+    - isInteger(output)
+    - output <= max(input, 0)
+fuzz:
+    runs: 100
+    input:
+        type: number
+        min: 0
+        max: 100000
+oracle:
+    binding: oracle/.lake/build/bin/roundyen
+    proof: scripts/oracle-lake.sh --dir oracle build
+    frozen:
+        - oracle/RoundYen/Spec.lean
+        - oracle/RoundYen/Main.lean
+        - oracle/RoundYen/Check.lean
+        - oracle/lakefile.toml
+        - oracle/lean-toolchain
+        - scripts/oracle-lake.sh

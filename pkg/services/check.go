@@ -29,6 +29,8 @@ type CheckService struct {
 	DiagramEdges func(ref string) (map[string]bool, error)
 	// Evidence は自動承認（approved.by: auto）の証拠。nil なら自動承認の claim はすべて証拠が無いものとして扱う
 	Evidence domain.EvidenceStore
+	// Files は oracle.frozen を読む（docs/spec/oracle.md「オラクルの凍結」）。nil ならオラクルを持つ claim は fail
+	Files domain.FileReader
 }
 
 type CheckRequest struct {
@@ -130,6 +132,12 @@ func (s *CheckService) checkOne(ctx context.Context, c domain.Claim, req CheckRe
 		res.Status = domain.StatusStale
 		res.Detail = fmt.Sprintf("仕様が承認（%s）後に変更された。内容を確認して `spec-gate approve %s` で再承認する\n--- 現在の仕様 ---\n%s", c.Approved.At, c.ID, snap.Excerpt)
 		return res
+	}
+	if c.Oracle != nil {
+		if status, detail := s.oracleFrozen(c); status != "" {
+			res.Status, res.Detail = status, detail
+			return res
+		}
 	}
 
 	if c.Kind == domain.KindManual {
@@ -319,4 +327,20 @@ func (s *CheckService) evidenceApproved(a domain.Approval, id string) (bool, str
 		}
 	}
 	return domain.AutoEvidenceCheck(a.By, state)
+}
+
+// oracleFrozen は oracle.frozen のハッシュを承認時のものと比べる。違えば stale、読めなければ fail。一致すれば ""。
+func (s *CheckService) oracleFrozen(c domain.Claim) (domain.Status, string) {
+	if s.Files == nil {
+		return domain.StatusFail, "オラクルの凍結ファイルを読めない（ファイルの読み込みが設定されていない）"
+	}
+	h, err := domain.FrozenHash(s.Files, c.Oracle.Frozen)
+	if err != nil {
+		return domain.StatusFail, err.Error()
+	}
+	if h != c.Approved.OracleHash {
+		return domain.StatusStale, fmt.Sprintf("オラクルの凍結ファイルが承認後に変わった（承認: %s、凍結ファイル: %s）。内容を確認して `spec-gate approve %s` で再承認する",
+			c.Approved.At, strings.Join(c.Oracle.Frozen, ", "), c.ID)
+	}
+	return "", ""
 }

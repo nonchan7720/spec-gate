@@ -3,6 +3,7 @@ package checker
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -29,6 +30,24 @@ func (ExampleChecker) Kind() domain.ClaimKind { return domain.KindExample }
 func (e *ExampleChecker) Check(ctx context.Context, c domain.Claim, opt domain.CheckOptions) domain.Result {
 	res := domain.Result{ID: c.ID, Title: c.Title, Status: domain.StatusPass}
 	var failures []string
+
+	// proof は照合の前に 1 回だけ（オラクルの binding が proof の作った実行ファイルを呼べるように）
+	var oracle func(x any) (any, error)
+	proofMissing := "" // proof が 127 のときの出力（検査できなかった理由）
+	if c.Oracle != nil {
+		switch out, err := e.runner.run(ctx, c.Oracle.Proof, nil); domain.ProofStatusOf(exitCode(err)) {
+		case domain.ProofProved:
+			oracle = e.caller(ctx, c.Oracle.Binding, "オラクル")
+		case domain.ProofUnverified:
+			proofMissing = textutil.Tail(out, 12)
+			if proofMissing == "" {
+				proofMissing = "（出力なし）"
+			}
+		default:
+			failures = append(failures, fmt.Sprintf("証明が通らない (%v)。オラクルとは照合しない\n    $ %s\n    %s",
+				err, c.Oracle.Proof, indent(textutil.Tail(out, 12))))
+		}
+	}
 
 	for i, ex := range c.Examples {
 		in, _ := json.Marshal(map[string]any{"in": ex.In})
@@ -63,9 +82,12 @@ func (e *ExampleChecker) Check(ctx context.Context, c domain.Claim, opt domain.C
 			}
 		}
 	}
+	if oracle != nil {
+		failures = append(failures, oracleAgainstExamples(c.Examples, oracle)...)
+	}
 	// examples が通ったときだけ fuzz を回す（不一致があれば既に fail で、binding の呼び出しを増やさない）
 	if len(failures) == 0 && c.Fuzz != nil {
-		if msg := e.fuzz(ctx, c); msg != "" {
+		if msg := e.fuzz(ctx, c, oracle); msg != "" {
 			failures = append(failures, msg)
 		}
 	}
@@ -78,11 +100,45 @@ func (e *ExampleChecker) Check(ctx context.Context, c domain.Claim, opt domain.C
 			}
 		}
 	}
-	if len(failures) > 0 {
+	switch {
+	case len(failures) > 0:
 		res.Status = domain.StatusFail
 		res.Detail = strings.Join(failures, "\n")
+	case proofMissing != "":
+		// fail は unverified より優先する（上の case）。ここに来るのは、オラクル以外がすべて通ったとき
+		res.Status = domain.StatusUnverified
+		res.Detail = fmt.Sprintf("証明を検査できない（exit %d: 定理証明支援系が見つからない）。オラクルとは照合していない\n    $ %s\n    %s",
+			domain.ExitCommandNotFound, c.Oracle.Proof, indent(proofMissing))
 	}
 	return res
+}
+
+// oracleAgainstExamples はオラクルに examples の入力を流し、example の out と違うものを返す
+// （オラクルの書き方が仕様の例と合っていない）。
+func oracleAgainstExamples(examples []domain.Example, oracle func(x any) (any, error)) []string {
+	var failures []string
+	for i, ex := range examples {
+		got, err := oracle(ex.In)
+		if err != nil {
+			return append(failures, fmt.Sprintf("examples[%d]: %v", i, err))
+		}
+		if !domain.Equal(ex.Out, got) {
+			failures = append(failures, fmt.Sprintf("examples[%d]: オラクルが examples と食い違う: in=%v example の out=%v オラクルの出力=%v", i, ex.In, ex.Out, got))
+		}
+	}
+	return failures
+}
+
+// exitCode はコマンドの終了コード。err が nil なら 0、終了コードを持たないエラー（起動できない等）は -1。
+func exitCode(err error) int {
+	if err == nil {
+		return 0
+	}
+	var ec interface{ ExitCode() int }
+	if errors.As(err, &ec) {
+		return ec.ExitCode()
+	}
+	return -1
 }
 
 // Probe は examples だけを binding に流す試し実行（fuzz・holdout・properties は見ない）。
@@ -132,31 +188,37 @@ func firstLine(s string) string {
 	return l
 }
 
-// fuzz は seed から生成した入力で properties と relations を評価し、最初の反例を返す（無ければ ""）。
-// binding の結果は入力ごとに 1 回だけ求めて使い回すので、呼び出しは
-// runs ×（1 + relations 中の f(...) の数）回を超えない。
-func (e *ExampleChecker) fuzz(ctx context.Context, c domain.Claim) string {
-	seed := c.Fuzz.EffectiveSeed(c.ID)
+// caller は stdin JSON → stdout JSON の契約のコマンドを呼ぶ関数を返す。結果は入力ごとに 1 回だけ求めて使い回す。
+// label は失敗したときの表示（binding / オラクル）。
+func (e *ExampleChecker) caller(ctx context.Context, command, label string) func(x any) (any, error) {
 	cache := map[string]any{}
-	call := func(x any) (any, error) {
+	return func(x any) (any, error) {
 		key, _ := json.Marshal(x)
 		if out, ok := cache[string(key)]; ok {
 			return out, nil
 		}
 		in, _ := json.Marshal(map[string]any{"in": x})
-		out, err := e.runner.run(ctx, c.Binding, in)
+		out, err := e.runner.run(ctx, command, in)
 		if err != nil {
-			return nil, fmt.Errorf("binding が失敗 (%v)\n    $ %s\n    %s", err, c.Binding, indent(textutil.Tail(out, 12)))
+			return nil, fmt.Errorf("%sが失敗 (%v)\n    $ %s\n    %s", label, err, command, indent(textutil.Tail(out, 12)))
 		}
 		var got struct {
 			Out any `json:"out"`
 		}
 		if err := json.Unmarshal([]byte(lastJSONLine(out)), &got); err != nil {
-			return nil, fmt.Errorf("出力が JSON ではない: %s", truncate(out, 200))
+			return nil, fmt.Errorf("%sの出力が JSON ではない: %s", label, truncate(out, 200))
 		}
 		cache[string(key)] = got.Out
 		return got.Out, nil
 	}
+}
+
+// fuzz は seed から生成した入力で、オラクルとの一致・properties・relations を評価し、最初の反例を返す（無ければ ""）。
+// binding の結果は入力ごとに 1 回だけ求めて使い回すので、呼び出しは
+// runs ×（1 + relations 中の f(...) の数）回を超えない。oracle が nil ならオラクルとは照合しない。
+func (e *ExampleChecker) fuzz(ctx context.Context, c domain.Claim, oracle func(x any) (any, error)) string {
+	seed := c.Fuzz.EffectiveSeed(c.ID)
+	call := e.caller(ctx, c.Binding, "binding ")
 
 	inputs := c.Fuzz.Inputs(c.ID)
 	for i, x := range inputs {
@@ -164,6 +226,15 @@ func (e *ExampleChecker) fuzz(ctx context.Context, c domain.Claim) string {
 		out, err := call(x)
 		if err != nil {
 			return fmt.Sprintf("%s: %v", where, err)
+		}
+		if oracle != nil {
+			want, err := oracle(x)
+			if err != nil {
+				return fmt.Sprintf("%s: %v", where, err)
+			}
+			if m, _ := domain.FirstOracleMismatch([]any{x}, []any{out}, []any{want}); m != nil {
+				return fmt.Sprintf("%s: binding の出力 %v がオラクルの出力 %v と違う", where, out, want)
+			}
 		}
 		for _, p := range c.Properties {
 			ok, err := domain.EvalProperty(p, x, out)

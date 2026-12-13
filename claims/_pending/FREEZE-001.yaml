@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-001` を実行する
+id: FREEZE-001
+kind: manual
+title: oracle.frozen には定理の主張・入出力の変換・公理の検査・ビルド設定など、変えると検証の意味が変わるファイルを書き、証明とオラクルの実装は書かない
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: ファイルが『主張』か『証明・実装』かはファイルの役割で決まり、パスや内容から機械では判定できない。レビューで確かめる

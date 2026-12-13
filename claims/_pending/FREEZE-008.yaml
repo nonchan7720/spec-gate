@@ -1,0 +1,9 @@
+# confidence: 1/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-008` を実行する
+id: FREEZE-008
+kind: manual
+title: check --changed では oracle.frozen のファイルを claim が触るパスに加える
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: claim の YAML を入力にとり、claim が触るパスの一覧を返す binding があれば example にできる

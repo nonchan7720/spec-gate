@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-001` を実行する
+id: ORACLE-001
+kind: manual
+title: 'oracle.binding は claim の binding と同じ契約（stdin に {"in": ...}、stdout に {"out": ...}）に従う'
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: 'オラクルとして起動したコマンドの stdin/stdout を記録できる binding（入力: oracle.binding と in、出力: 渡された stdin と読み取った out）があれば example にできる'

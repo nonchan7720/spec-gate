@@ -51,6 +51,8 @@ type Approval struct {
 	SourceHash string `yaml:"source_hash"`
 	// Evidence は自動承認（by: auto）の証拠ファイルの sha256（`sha256:<16 進>`）。人間の承認では空（docs/spec/auto-approval.md「証拠の照合」）
 	Evidence string `yaml:"evidence,omitempty"`
+	// OracleHash は承認時点の oracle.frozen のハッシュ（FrozenHash）。変わると stale（docs/spec/oracle.md「オラクルの凍結」）
+	OracleHash string `yaml:"oracle_hash,omitempty"`
 }
 
 // Claim は「仕様のうち機械的に検証できる形にした 1 つの主張」。
@@ -70,6 +72,8 @@ type Claim struct {
 	Fuzz *Fuzz `yaml:"fuzz,omitempty"`
 	// Relations はメタモルフィック関係（expr 式）。x は生成した入力、f(...) は binding の呼び出し。
 	Relations []string `yaml:"relations,omitempty"`
+	// Oracle は証明済みの参照実装。fuzz の入力ごとに binding の出力と突き合わせる（docs/spec/oracle.md）。
+	Oracle *Oracle `yaml:"oracle,omitempty"`
 
 	// kind: structure
 	Layers    map[string]string `yaml:"layers,omitempty"`    // 層名 → ディレクトリ
@@ -102,6 +106,9 @@ func (c Claim) Validate() error {
 	if c.Kind != KindExample && (c.Fuzz != nil || len(c.Relations) > 0) {
 		return fmt.Errorf("%s: fuzz / relations は kind: example だけ", c.ID)
 	}
+	if c.Kind != KindExample && c.Oracle != nil {
+		return fmt.Errorf("%s: oracle は kind: example だけ", c.ID)
+	}
 	switch c.Kind {
 	case KindExample:
 		if c.Binding == "" {
@@ -113,12 +120,20 @@ func (c Claim) Validate() error {
 		if len(c.Relations) > 0 && c.Fuzz == nil {
 			return fmt.Errorf("%s: relations は fuzz の入力で評価するので fuzz が必要", c.ID)
 		}
+		if c.Oracle != nil {
+			if err := c.Oracle.validate(); err != nil {
+				return fmt.Errorf("%s: %w", c.ID, err)
+			}
+			if c.Fuzz == nil {
+				return fmt.Errorf("%s: oracle には fuzz が必要（fuzz の入力でオラクルと突き合わせる）", c.ID)
+			}
+		}
 		if c.Fuzz != nil {
 			if err := c.Fuzz.validate(); err != nil {
 				return fmt.Errorf("%s: %w", c.ID, err)
 			}
-			if len(c.Properties) == 0 && len(c.Relations) == 0 {
-				return fmt.Errorf("%s: fuzz には評価する properties か relations が必要", c.ID)
+			if len(c.Properties) == 0 && len(c.Relations) == 0 && c.Oracle == nil {
+				return fmt.Errorf("%s: fuzz には評価する properties か relations か oracle が必要", c.ID)
 			}
 		}
 	case KindStructure:
@@ -148,7 +163,18 @@ func (c Claim) Touches(exists func(path string) bool) []string {
 	for _, d := range c.Layers {
 		p = append(p, d)
 	}
-	for _, w := range splitWords(c.Binding) {
+	p = append(p, commandPaths(c.Binding, exists)...)
+	if c.Oracle != nil {
+		p = append(p, c.Oracle.touches(exists)...)
+	}
+	return p
+}
+
+// commandPaths はコマンド文字列の語のうち、exists が実在すると答えたパスを返す。
+// 空白で区切り、前後のクォートを外し、`-` で始まる語と URL は除く。exists が nil なら実在を確かめずにすべて拾う。
+func commandPaths(command string, exists func(path string) bool) []string {
+	var p []string
+	for _, w := range splitWords(command) {
 		w = strings.Trim(w, `"'`)
 		if w == "" || strings.HasPrefix(w, "-") || strings.Contains(w, "://") {
 			continue
