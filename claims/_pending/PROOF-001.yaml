@@ -1,0 +1,23 @@
+# confidence: 2/3
+# dry-run: fail: 4 件中 4 件が期待と違う
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-001` を実行する
+id: PROOF-001
+kind: example
+title: oracle.proof の終了コードから証明の状態を決める（0 は proved、127 は unverified、それ以外は fail）
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+binding: go run ./tools/bind oracle-proof-status
+examples:
+    - in: 0
+      out: proved
+    - in: 1
+      out: fail
+    - in: 2
+      out: fail
+    - in: 127
+      out: unverified
+properties:
+    - '!isInteger(input) || input != 0 || output == "proved"'
+    - '!isInteger(input) || input != 127 || output == "unverified"'
+    - '!isInteger(input) || input == 0 || input == 127 || output == "fail"'

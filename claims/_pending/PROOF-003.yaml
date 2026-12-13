@@ -1,0 +1,9 @@
+# confidence: 2/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-003` を実行する
+id: PROOF-003
+kind: manual
+title: proof の終了コードが 0 でも 127 でもなければ、check は fail にして「証明が通らない」と出力の末尾を出し、オラクルとの照合をしない
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: proof の終了コードと出力を入力にとり、check の判定・メッセージ・照合をしたかどうかを返す binding があれば example にできる

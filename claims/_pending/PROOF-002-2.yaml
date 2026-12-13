@@ -1,0 +1,17 @@
+# confidence: 1/3
+# dry-run: fail: 2 件中 2 件が期待と違う
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-002-2` を実行する
+id: PROOF-002-2
+kind: example
+title: oracle.proof の終了コードが 0 でも 127 でもなければ fail にする
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+binding: go run ./tools/bind oracle-proof-status
+examples:
+    - in: 1
+      out: fail
+    - in: 2
+      out: fail
+properties:
+    - '(input != 0 && input != 127) ? output == ''fail'' : true'

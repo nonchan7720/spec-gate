@@ -1,0 +1,55 @@
+# confidence: 1/3
+# dry-run: fail: 4 件中 2 件が期待と違う
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-007-2` を実行する
+id: ORACLE-007-2
+kind: example
+title: fuzz 照合は binding の出力とオラクルの出力が最初に違った入力 x を返し、違いが無ければ null
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+binding: go run ./tools/bind oracle-diff
+examples:
+    - in:
+        actual:
+            - 1
+            - 2
+        expected:
+            - 1
+            - 2
+        inputs:
+            - 1.5
+            - 2.5
+      out: null
+    - in:
+        actual:
+            - 2
+            - 2
+        expected:
+            - 1
+            - 2
+        inputs:
+            - 1.5
+            - 2.5
+      out:
+        actual: 2
+        expected: 1
+        x: 1.5
+    - in:
+        actual:
+            - 1
+            - 3
+        expected:
+            - 1
+            - 2
+        inputs:
+            - 1.5
+            - 2.5
+      out:
+        actual: 3
+        expected: 2
+        x: 2.5
+    - in:
+        actual: []
+        expected: []
+        inputs: []
+      out: null

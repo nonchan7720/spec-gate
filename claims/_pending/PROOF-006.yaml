@@ -1,0 +1,9 @@
+# confidence: 1/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-006` を実行する
+id: PROOF-006
+kind: manual
+title: proof が fail のときはオラクルとの照合をしない
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: proof の終了コードを入力に取り、oracle.binding が呼ばれたかどうかを返す binding（呼び出しトレース）があれば example にできる

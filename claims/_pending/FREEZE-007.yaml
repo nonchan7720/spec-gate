@@ -1,0 +1,33 @@
+# confidence: 3/3
+# dry-run: fail: 4 件中 4 件が期待と違う
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-007` を実行する
+id: FREEZE-007
+kind: example
+title: オラクルのハッシュは frozen のパスをバイト順に並べ、<パス> NUL <内容の SHA-256 の 16 進> 改行 を連ねた文字列の SHA-256 を sha256:<16 進> で書いたもの
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+binding: go run ./tools/bind oracle-hash
+examples:
+    - in:
+        files:
+            a.lean: x
+      out: sha256:6f22d461bb8102b2b0751d7359ea72b1381cb7e6d34b895a1fa74a54d4bf64ab
+    - in:
+        files:
+            a.lean: x
+            b.lean: "y"
+      out: sha256:8085d1127f762a6c208c463e37fc710094af66b400f99ad7f4bbf3a5e3244024
+    - in:
+        files:
+            a.lean: x
+            b.lean: "y"
+      out: sha256:8085d1127f762a6c208c463e37fc710094af66b400f99ad7f4bbf3a5e3244024
+    - in:
+        files:
+            a.lean: x
+            b.lean: z
+      out: sha256:e49e7e57e9ad63914c359fb416ca31bd46a8500bc6bda86df140d27bce84e786
+properties:
+    - output startsWith "sha256:"
+    - len(output) == 71

@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-009` を実行する
+id: FREEZE-009
+kind: manual
+title: check --changed では oracle.binding・oracle.proof の語（binding と同じ区切り方）のうちリポジトリ内に実在するパスを claim が触るパスに加える
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: binding・proof の文字列とリポジトリ内に実在するパスの一覧を入力にとり、触るパスの一覧を返す binding があれば example にできる。そのためにはまず語の区切り方を決める必要がある

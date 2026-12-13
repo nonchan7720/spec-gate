@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-003` を実行する
+id: FREEZE-003
+kind: manual
+title: approve（承認画面・リモート承認・まとめ承認を含む）は frozen のファイルを読み、そのハッシュを approved.oracle_hash に書く
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: 承認の経路それぞれについて、承認を実行して書き出された approved.oracle_hash を返す binding があれば、oracle-hash の値と照らして example にできる

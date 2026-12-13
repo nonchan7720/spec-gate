@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-010` を実行する
+id: ORACLE-010
+kind: manual
+title: オラクルが終了コード 0 以外で終わるか出力が JSON でないときは fail にし、オラクルの出力の末尾を出す
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: 'オラクルの終了コードと出力を入力し、判定と報告内容を返す binding（入力: exit code・stdout、出力: fail と出力の末尾）が要る。末尾の長さも仕様に書かれていない'
