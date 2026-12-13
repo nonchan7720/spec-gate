@@ -43,6 +43,11 @@ run = [
 description = "サンプルアプリの npm 依存（example claim の binding が使う tsx など）を lockfile どおりに入れる"
 run = "pnpm install --frozen-lockfile"
 
+[tasks."oracle:setup"]
+description = "証明済みオラクル用の Lean 4.36.0 を入れる（任意。約 3.1 GB。docs/spec/oracle.md「Lean のオラクル」）"
+# [tools] には入れない: すべての環境に入れるには重いので、オラクルを検査したい環境でだけ入れる
+run = "mise install lean@4.36.0"
+
 [tasks.deps]
 description = "go mod tidy"
 run = "go mod tidy"
