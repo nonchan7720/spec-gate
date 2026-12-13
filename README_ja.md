@@ -314,6 +314,7 @@ SPEC_GATE_EXTRACT_CMD='claude -p' spec-gate extract --type mermaid docs/arch/lay
 | `.claude/skills/` | spec-gate-extract / spec-gate-reverse（委譲の手順） |
 | `tools/call.ts` | example claim の binding 用ラッパ（TS 関数向け） |
 | `tools/bind` | docs/spec/harness.md（spec-gate 自身の仕様）の入出力例を検証する binding |
+| `oracle/` | ROUND-003 の Lean 4 オラクル（`Spec.lean` は定理の主張、`Impl.lean` は実装と証明、`Main.lean` は JSON の入出力、`Check.lean` は公理と版の検査） |
 
 spec-gate 本体（Go）:
 
@@ -354,6 +355,32 @@ relations:             # メタモルフィック関係。x は生成した入�
 各 x について properties（`input` = x、`output` = 出力）と relations を評価する。最初に満たさない入力が見つかった時点で fail にし、
 反例と seed を出す（その `seed:` を書けば再現できる）。`lint` は、relations には fuzz を、fuzz には properties か relations を、
 relations には真偽を返す式を求める。
+
+### oracle — 証明済みの参照実装
+
+properties は「出力が満たすべき性質」しか言えず、出力の値そのものは確かめられない（`output <= max(input, 0)` は 1 円少なく返す実装でも満たせる）。
+`example` claim には、性質を定理証明支援系（ここでは Lean 4）で証明した参照実装（**オラクル**）を書ける。`check` は fuzz の入力ごとに
+binding の出力をオラクルの出力と突き合わせる（仕様: `docs/spec/oracle.md`）。
+
+```yaml
+fuzz: { runs: 100, input: { type: number, min: 0, max: 100000 } }
+oracle:
+  binding: oracle/.lake/build/bin/roundyen           # binding と同じ契約
+  proof: scripts/oracle-lake.sh --dir oracle build   # exit 0 で証明済み、127 は検査できない
+  frozen: [oracle/RoundYen/Spec.lean, oracle/RoundYen/Main.lean, oracle/RoundYen/Check.lean,
+           oracle/lakefile.toml, oracle/lean-toolchain, scripts/oracle-lake.sh]
+```
+
+- `check` は最初に `proof` を実行する。証明が通らなければ fail。終了コード 127（Lean が入っていない）ならオラクルとは照合せず、よくても unverified にする
+- オラクルは claim の examples と一致しなければならず（一致しなければオラクルの書き方が誤り）、binding は fuzz のすべての入力でオラクルと
+  一致しなければならない。最初に違った入力と seed を出して fail にする
+- `approve` は `frozen` のファイル（定理の主張・JSON の入出力・公理の検査・ビルド設定）のハッシュを `approved.oracle_hash` に記録する。
+  どれかが変わると、人間が再承認するまで stale。証明と実装（`Impl.lean`）は凍結しない: 誰が書いた証明でも Lean のカーネルが検査する
+- `oracle/RoundYen/Check.lean` は、定理が `propext`・`Classical.choice`・`Quot.sound` 以外の公理（`sorry`、`native_decide`）に依存するとき、
+  または Lean が固定した版でないときにビルドを失敗させる。`lake build` だけでは `sorry` が警告で通るため
+- Lean は約 3.1 GB あるので任意の導入にしている: `mise run oracle:setup` で固定した 4.36.0 が入る。CI には入れないので、CI ではオラクルを持つ claim は unverified になる
+
+例は ROUND-003。5 万円を超えると 1 円少なく返す実装は ROUND-001（examples と properties）を通るが、オラクルが fuzz の 1 件目で捕まえる。
 
 ### holdout（エージェントに見せない入出力例）
 
@@ -423,6 +450,7 @@ claim を満たそうとすることがある。次の機能でそれを機械�
 | 抜け道 | 塞ぐもの |
 |---|---|
 | examples だけ通す | holdout、[fuzz / relations](#fuzz-と-relations--ランダム入力による検証) |
+| 値は違うが properties は満たす | [oracle](#oracle--証明済みの参照実装) |
 | 例の値を実装に直書きする | `spec-gate leak` |
 | プランの verify が甘い | `plan mutate` と `mutation:` の閾値 |
 | 何度も落ちた claim を無理やり通す | `spec-gate trace` |

@@ -1,5 +1,5 @@
 # confidence: 3/3
-# dry-run: fail: 4 件中 4 件が期待と違う
+# dry-run: pass
 # 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-007` を実行する
 id: FREEZE-007
 kind: example
