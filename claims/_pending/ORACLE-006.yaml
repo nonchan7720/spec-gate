@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-006` を実行する
+id: ORACLE-006
+kind: manual
+title: オラクルとの fuzz 照合は examples がすべて通ったあとにだけ行う
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: check の実行順序（examples の結果と fuzz 照合を実行したかどうか）を記録して返す binding が要る。仕様に入出力の例が無い

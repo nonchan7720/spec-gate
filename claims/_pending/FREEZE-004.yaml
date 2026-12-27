@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-004` を実行する
+id: FREEZE-004
+kind: manual
+title: approve は frozen に読めないファイルが 1 つでもあれば承認しない
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: frozen のパスとリポジトリ上のファイルの有無を入力にとり、承認の成否を返す binding があれば example にできる

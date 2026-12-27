@@ -16,6 +16,8 @@ type ApproveService struct {
 	// Probe があれば、binding のある example claim を承認の前に試し実行し、error なら承認しない
 	// （docs/spec/harness.md「抽出結果の試し実行」。_pending のヘッダは書き換えられるので使わない）
 	Probe domain.BindingProbe
+	// Files は oracle.frozen を読む（docs/spec/oracle.md「オラクルの凍結」）。nil ならオラクルを持つ claim は承認しない
+	Files domain.FileReader
 }
 
 type ApproveResult struct {
@@ -68,7 +70,17 @@ func (s *ApproveService) Approve(ctx context.Context, id, by string) (ApproveRes
 		return ApproveResult{}, fmt.Errorf("仕様を読めないので承認できない: %s（drift: optional にすれば承認可）", snap.Skipped)
 	}
 
-	target.Approved = &domain.Approval{By: by, At: s.Clock.Now(), SourceHash: snap.Hash}
+	oracleHash := ""
+	if target.Oracle != nil {
+		if s.Files == nil {
+			return ApproveResult{}, fmt.Errorf("オラクルの凍結ファイルを読めないので承認できない")
+		}
+		if oracleHash, err = domain.FrozenHash(s.Files, target.Oracle.Frozen); err != nil {
+			return ApproveResult{}, fmt.Errorf("オラクルの凍結ファイルを読めないので承認できない: %w", err)
+		}
+	}
+
+	target.Approved = &domain.Approval{By: by, At: s.Clock.Now(), SourceHash: snap.Hash, OracleHash: oracleHash}
 	if err := s.Claims.Save(*target); err != nil {
 		return ApproveResult{}, err
 	}

@@ -1,0 +1,9 @@
+# confidence: 1/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-009` を実行する
+id: ORACLE-009
+kind: manual
+title: fuzz でオラクルと食い違ったときの fail 報告には x・binding の出力・オラクルの出力に加えて seed を含める
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: oracle-diff の出力には seed が含まれない。seed を入力に取り、報告内容を返す binding があれば example にできる

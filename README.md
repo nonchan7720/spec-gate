@@ -329,6 +329,7 @@ The first three rows are the **sources** (the specs spec-gate reads).
 | `.claude/skills/` | spec-gate-extract / spec-gate-reverse (the delegation steps) |
 | `tools/call.ts` | binding wrapper for example claims (TS functions) |
 | `tools/bind` | bindings for the examples in docs/spec/harness.md (spec-gate's own spec) |
+| `oracle/` | the Lean 4 oracle for ROUND-003 (`Spec.lean` the theorem statements, `Impl.lean` the implementation and proofs, `Main.lean` the JSON wrapper, `Check.lean` the axiom and version check) |
 
 spec-gate itself (Go):
 
@@ -370,6 +371,38 @@ feeds them to the binding, and evaluates the properties (`input` = x, `output` =
 each x. The first input that breaks one makes the claim fail with the counterexample and the seed, so writing that
 `seed:` reproduces it. `lint` requires fuzz for relations, properties or relations for fuzz, and relations that
 return a boolean.
+
+### oracle — a proved reference implementation
+
+Properties say what an output must satisfy, not what it is: `output <= max(input, 0)` also holds for an
+implementation that returns one yen too little. An `example` claim can name an **oracle**: a reference implementation
+whose properties are proved in a theorem prover (Lean 4 here), and `check` then compares the binding with the oracle on
+every fuzz input (spec: `docs/spec/oracle.md`).
+
+```yaml
+fuzz: { runs: 100, input: { type: number, min: 0, max: 100000 } }
+oracle:
+  binding: oracle/.lake/build/bin/roundyen           # same contract as binding
+  proof: scripts/oracle-lake.sh --dir oracle build   # exit 0 = proved, 127 = cannot be checked
+  frozen: [oracle/RoundYen/Spec.lean, oracle/RoundYen/Main.lean, oracle/RoundYen/Check.lean,
+           oracle/lakefile.toml, oracle/lean-toolchain, scripts/oracle-lake.sh]
+```
+
+- `check` runs `proof` first. A failing proof fails the claim. Exit 127 (Lean is not installed) skips the oracle and
+  makes the claim unverified at best
+- The oracle must agree with the claim's examples (otherwise the oracle was written wrong), and the binding must agree
+  with the oracle on every fuzz input; the first difference fails the claim with the input and the seed
+- `approve` records the hash of the `frozen` files (the theorem statements, the JSON wrapper, the axiom check, the build
+  settings) as `approved.oracle_hash`; changing any of them makes the claim stale until a human re-approves. The proof
+  and the implementation (`Impl.lean`) are not frozen: whoever writes the proof, Lean's kernel checks it
+- `oracle/RoundYen/Check.lean` fails the build when the theorem depends on an axiom other than `propext`,
+  `Classical.choice` and `Quot.sound` (`sorry`, `native_decide`), or when Lean is not the pinned version: `lake build`
+  alone lets `sorry` through with a warning
+- Lean is optional because it is about 3.1 GB: `mise run oracle:setup` installs the pinned 4.36.0. CI does not install
+  it, so oracle claims are unverified there
+
+ROUND-003 is the example: an implementation that returns one yen too little above 50,000 passes ROUND-001 (examples and
+properties) and is caught by the oracle on the first fuzz input.
 
 ### Holdout examples hidden from the agent
 
@@ -445,6 +478,7 @@ or by weakening the checks. These features block that mechanically, or at least 
 | Shortcut | What catches it |
 |---|---|
 | passing only the examples | [holdout](#holdout-examples-hidden-from-the-agent), [fuzz / relations](#fuzz-and-relations--random-inputs) |
+| satisfying the properties with wrong values | [oracle](#oracle--a-proved-reference-implementation) |
 | writing example values into the code | `spec-gate leak` |
 | weak verify lines in a plan | `plan mutate` and the `mutation:` threshold |
 | forcing a claim through after many failures | `spec-gate trace` |

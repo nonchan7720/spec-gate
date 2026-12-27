@@ -38,3 +38,22 @@ func TestPathsExists(t *testing.T) {
 		}
 	}
 }
+
+func TestPathsReadFile(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "oracle"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "oracle", "Spec.lean"), []byte("theorem"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := Paths{Root: root}
+	if b, err := p.ReadFile("oracle/Spec.lean"); err != nil || string(b) != "theorem" {
+		t.Fatalf("リポジトリ内のファイルを読む: %q %v", b, err)
+	}
+	for _, bad := range []string{"../x", "/etc/hostname", "", "oracle/missing.lean"} {
+		if _, err := p.ReadFile(bad); err == nil {
+			t.Errorf("%q: リポジトリの外・空・無いファイルはエラー", bad)
+		}
+	}
+}

@@ -105,11 +105,11 @@ func newApp(root string) *app {
 		adapters: adapters,
 		check: &services.CheckService{
 			Claims: claims, Plans: plans, Adapters: adapters, Checkers: checkers,
-			Runner: runner, Changes: vcs.Git{Dir: root}, Paths: workspace.Paths{Root: root}, Deps: workspace.NewGoDeps(root), Holdout: holdout, DiagramEdges: diagramEdges, Evidence: evidence.New(root),
+			Runner: runner, Changes: vcs.Git{Dir: root}, Paths: workspace.Paths{Root: root}, Deps: workspace.NewGoDeps(root), Holdout: holdout, DiagramEdges: diagramEdges, Evidence: evidence.New(root), Files: workspace.Paths{Root: root},
 		},
 		lint:       &services.LintService{Claims: claims, Holdout: holdout},
 		holdoutAdd: &services.HoldoutService{Claims: claims, Writer: holdout},
-		approve:    &services.ApproveService{Claims: claims, Adapters: adapters, Clock: utcClock{}, Probe: example},
+		approve:    &services.ApproveService{Claims: claims, Adapters: adapters, Clock: utcClock{}, Probe: example, Files: workspace.Paths{Root: root}},
 		coverage:   &services.CoverageService{Claims: claims, Ambiguous: claims, Sources: sourceregistry.New(root), Adapters: adapters},
 		extract:    extract,
 		probe:      example,

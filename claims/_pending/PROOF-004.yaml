@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-004` を実行する
+id: PROOF-004
+kind: manual
+title: proof の終了コードが 127 なら、オラクルとの照合をせず examples・properties・fuzz（properties と relations）だけで判定し、すべて通っても pass ではなく unverified にして「証明を検査できない」と出す
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: proof の終了コードと examples/properties/fuzz の結果を入力にとり、check の判定・メッセージ・照合をしたかどうかを返す binding があれば example にできる

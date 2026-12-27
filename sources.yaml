@@ -36,3 +36,10 @@ sources:
   # 画像/PDF（Miro の書き出しなど）はハッシュ監視のみ。claim 候補の抽出は Vision 経由で手動。
   # - type: image
   #   path: docs/arch/overview.png
+
+  - type: markdown
+    path: docs/spec/oracle.md
+    non_normative:
+      - 背景
+      - Lean のオラクル
+      - 変更履歴

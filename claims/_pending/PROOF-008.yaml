@@ -1,0 +1,9 @@
+# confidence: 2/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-008` を実行する
+id: PROOF-008
+kind: manual
+title: proof の終了コードが 127 なら、examples・properties・fuzz がすべて通っても pass にせず unverified にし、どれかが落ちたら fail にする
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: 入力が proof の終了コードと examples・properties・fuzz の結果の組で、出力が check の最終判定である binding があれば example にできる（現在の oracle-proof-status は終了コードしか入力に取らない）

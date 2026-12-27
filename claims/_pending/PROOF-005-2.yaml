@@ -1,0 +1,9 @@
+# confidence: 2/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-005-2` を実行する
+id: PROOF-005-2
+kind: manual
+title: proof が fail のとき「証明が通らない」と、stdout と stderr を合わせた proof の出力の最後の 12 行を出す
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: proof の終了コードと出力を入力に取り、check のメッセージを返す binding があれば example にできる。末尾の範囲が決まっていないため期待値を作れない

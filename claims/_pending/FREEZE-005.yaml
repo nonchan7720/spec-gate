@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-005` を実行する
+id: FREEZE-005
+kind: manual
+title: check は承認の確認と仕様の変更の確認の次に frozen のハッシュを approved.oracle_hash と比べ、違えば stale にして「オラクルの凍結ファイルが承認後に変わった」と出す
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: 承認時のハッシュと現在のファイルの内容を入力にとり、check の判定（pass/stale/fail）とメッセージを返す binding があれば example にできる。確認の順序は、ほかの確認も同時に失敗する入力で確かめる必要がある

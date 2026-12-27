@@ -25,3 +25,6 @@ HANDOFF.md
 .claude/.gate-status/
 # git worktrees created by Claude Code
 .claude/worktrees/
+
+# 証明済みオラクル（Lean）のビルド成果物
+oracle/.lake/

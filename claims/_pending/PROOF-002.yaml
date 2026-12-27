@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-002` を実行する
+id: PROOF-002
+kind: manual
+title: check はオラクルとの照合の前に oracle.proof を 1 回だけ実行する（binding が proof の作った実行ファイルを呼べるようにするため）
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: check を実行したときの proof 実行回数と、proof と照合の順番を記録したトレースを出力する binding があれば example にできる

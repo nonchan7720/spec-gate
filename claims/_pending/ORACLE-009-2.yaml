@@ -1,0 +1,9 @@
+# confidence: 1/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-009-2` を実行する
+id: ORACLE-009-2
+kind: manual
+title: fuzz 照合で違いが見つかったら fail にし、x・binding の出力・オラクルの出力・seed を出す
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: 不一致を起こすスタブ binding/オラクルと固定 seed を入力に、判定とメッセージ（x, actual, expected, seed）を返す binding があれば example にできる

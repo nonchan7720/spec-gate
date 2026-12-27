@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve FREEZE-002` を実行する
+id: FREEZE-002
+kind: manual
+title: 'oracle: を書いた claim は oracle.binding・oracle.proof・1 件以上の oracle.frozen のどれかが欠けると読み込みで拒否される'
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルの凍結
+hint: 'claim の YAML を入力にとり、受理か拒否かを返す binding（例: go run ./tools/bind load-claim）と、仕様側の入出力例があれば example にできる'

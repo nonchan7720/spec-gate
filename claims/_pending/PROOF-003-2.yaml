@@ -1,0 +1,15 @@
+# confidence: 1/3
+# dry-run: pass
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-003-2` を実行する
+id: PROOF-003-2
+kind: example
+title: oracle.proof の終了コードが 127（コマンドが見つからない）なら unverified にする
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+binding: go run ./tools/bind oracle-proof-status
+examples:
+    - in: 127
+      out: unverified
+properties:
+    - 'input == 127 ? output == ''unverified'' : true'

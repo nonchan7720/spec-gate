@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-005` を実行する
+id: PROOF-005
+kind: manual
+title: 試し実行（承認前の dry-run）は proof を実行せず、オラクルとも照合せず、examples だけを binding に流す
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: dry-run を実行したときに proof・オラクル照合・examples・properties・fuzz のどれを実行したかを返す binding があれば example にできる

@@ -1,0 +1,9 @@
+# confidence: 2/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve PROOF-010` を実行する
+id: PROOF-010
+kind: manual
+title: 試し実行（承認前の dry-run）は oracle.proof を実行しない
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#証明の検査
+hint: dry-run 中のコマンド呼び出しを記録したトレースを出力する binding があれば、proof が呼ばれないことを確かめられる

@@ -1,0 +1,9 @@
+# confidence: 3/3
+# 承認するには内容を確認して claims/<領域>/ に移し、`spec-gate approve ORACLE-011` を実行する
+id: ORACLE-011
+kind: manual
+title: holdout はオラクルと照合しない
+source:
+    type: markdown
+    ref: docs/spec/oracle.md#オラクルとの照合
+hint: holdout とオラクルを持つ claim を check にかけ、オラクルを呼んだ入力を記録して返す binding があれば、holdout の入力が含まれないことを example で確かめられる
